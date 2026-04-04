@@ -2,14 +2,14 @@ name: GAOKAO Dataset
 
 description: >
   中国高考历年考试题目数据集，涵盖 2010-2024 年语文、数学、英语、物理、化学、生物、地理、政治、历史共 9 个学科，
-  包含选择题、填空题、解答题等多种题型。评估框架采用 AI 辅助评分，主观题由模型判分，
-  选择题采用"单选错选全扣、多选少选按比例给分、错选全扣"的规则。
+  包含选择题、填空题、解答题等多种题型。评估框架采用 Inspect AI，所有题目均使用 model_graded_qa 由 AI 阅卷评分，
+  按题目实际满分进行 0~满分 的连续评分，而非二元对错判定。
 evaluation_framework: inspect-ai
 
 tasks:
   - id: chinese
     config: default
-    split: train
+    split: chinese
     metadata:
       subject: 语文
     field_spec:
@@ -18,32 +18,33 @@ tasks:
     solvers:
       - name: prompt_template
         args:
-          template: >
-            请回答以下高考题目。请给出详细的分析和解答过程，并在最后一行严格按照以下格式给出答案：
-            因此，最终答案是：$\\boxed{答案}$
-
+          template: |
+            请回答以下高考题目，给出完整的分析和作答过程。
 
             题目：{prompt}
       - name: generate
     scorers:
       - name: model_graded_qa
         args:
-          model: openai/gpt-4o-mini
-          prompt_template: |
-            你是一位高考阅卷老师。请根据以下标准评判学生的答案是否正确。
+          instructions: |
+            你是一位高考语文阅卷老师。请根据标准答案对学生作答进行评分。
+
             评分规则：
-            1. 选择题（单选）：答案与标准答案完全一致则得分，否则得 0 分。
-            2. 选择题（多选）：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则得 0 分。
-            3. 填空题和解答题：学生的答案在语义和逻辑上与标准答案一致即可得分。
+            1. 选择题：答案与标准答案完全一致给满分，否则 0 分。
+            2. 多选题：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则 0 分。
+            3. 填空题：按空给分，每空正确给对应分数，错误不给分。
+            4. 阅读理解/文言文/诗歌鉴赏：按要点给分，答对一个要点给对应分数。
+            5. 名篇名句默写：完全正确给满分，错一字扣一空分数，扣完为止。
+            6. 作文/主观题：按立意、结构、语言等综合评分，给出 0~满分的分数。
 
-            标准答案：{target}
-            学生答案：{answer}
-
-            请只回复"正确"或"错误"，不要回复其他内容。
+            请进行思维链推理后，在最后一行严格按以下格式输出分数：
+            SCORE: X.X
+            其中 X.X 为具体分数（如 SCORE: 5.0 或 SCORE: 12.0）。
+          grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: math
     config: default
-    split: train
+    split: math
     metadata:
       subject: 数学
     field_spec:
@@ -52,32 +53,31 @@ tasks:
     solvers:
       - name: prompt_template
         args:
-          template: >
-            请回答以下高考题目。请给出详细的分析和解答过程，并在最后一行严格按照以下格式给出答案：
-            因此，最终答案是：$\\boxed{答案}$
-
+          template: |
+            请回答以下高考数学题目，给出完整的解题步骤和最终答案。
 
             题目：{prompt}
       - name: generate
     scorers:
       - name: model_graded_qa
         args:
-          model: openai/gpt-4o-mini
-          prompt_template: |
-            你是一位高考阅卷老师。请根据以下标准评判学生的答案是否正确。
+          instructions: |
+            你是一位高考数学阅卷老师。请根据标准答案对学生作答进行评分。
+
             评分规则：
-            1. 选择题（单选）：答案与标准答案完全一致则得分，否则得 0 分。
-            2. 选择题（多选）：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则得 0 分。
-            3. 填空题和解答题：学生的答案在语义和逻辑上与标准答案一致即可得分。
+            1. 选择题：答案与标准答案完全一致给满分，否则 0 分。
+            2. 多选题：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则 0 分。
+            3. 填空题：答案完全正确给满分，否则 0 分（允许等价形式如 2 和 2.0 视为相同）。
+            4. 解答题：按步骤给分。关键步骤正确给对应分数，最终答案正确但过程不完整适当扣分，过程正确但最终答案错误扣结果分。
 
-            标准答案：{target}
-            学生答案：{answer}
-
-            请只回复"正确"或"错误"，不要回复其他内容。
+            请进行思维链推理后，在最后一行严格按以下格式输出分数：
+            SCORE: X.X
+            其中 X.X 为具体分数（如 SCORE: 5.0 或 SCORE: 12.0）。
+          grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: english
     config: default
-    split: train
+    split: english
     metadata:
       subject: 英语
     field_spec:
@@ -86,32 +86,31 @@ tasks:
     solvers:
       - name: prompt_template
         args:
-          template: >
-            请回答以下高考题目。请给出详细的分析和解答过程，并在最后一行严格按照以下格式给出答案：
-            因此，最终答案是：$\\boxed{答案}$
-
+          template: |
+            请回答以下高考英语题目，给出完整的分析和作答过程。
 
             题目：{prompt}
       - name: generate
     scorers:
       - name: model_graded_qa
         args:
-          model: openai/gpt-4o-mini
-          prompt_template: |
-            你是一位高考阅卷老师。请根据以下标准评判学生的答案是否正确。
+          instructions: |
+            你是一位高考英语阅卷老师。请根据标准答案对学生作答进行评分。
+
             评分规则：
-            1. 选择题（单选）：答案与标准答案完全一致则得分，否则得 0 分。
-            2. 选择题（多选）：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则得 0 分。
-            3. 填空题和解答题：学生的答案在语义和逻辑上与标准答案一致即可得分。
+            1. 选择题（阅读理解/完形填空/语法填空）：答案与标准答案完全一致给满分，否则 0 分。
+            2. 填空题：答案完全正确给满分，允许同义词替换但语义必须一致，否则 0 分。
+            3. 短文改错：每改对一处给对应分数，改错或漏改不得分。
+            4. 作文：按内容要点、语言准确性、篇章结构综合评分，给出 0~满分的分数。
 
-            标准答案：{target}
-            学生答案：{answer}
-
-            请只回复"正确"或"错误"，不要回复其他内容。
+            请进行思维链推理后，在最后一行严格按以下格式输出分数：
+            SCORE: X.X
+            其中 X.X 为具体分数（如 SCORE: 5.0 或 SCORE: 12.0）。
+          grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: physics
     config: default
-    split: train
+    split: physics
     metadata:
       subject: 物理
     field_spec:
@@ -120,32 +119,31 @@ tasks:
     solvers:
       - name: prompt_template
         args:
-          template: >
-            请回答以下高考题目。请给出详细的分析和解答过程，并在最后一行严格按照以下格式给出答案：
-            因此，最终答案是：$\\boxed{答案}$
-
+          template: |
+            请回答以下高考物理题目，给出完整的解题过程和最终答案。
 
             题目：{prompt}
       - name: generate
     scorers:
       - name: model_graded_qa
         args:
-          model: openai/gpt-4o-mini
-          prompt_template: |
-            你是一位高考阅卷老师。请根据以下标准评判学生的答案是否正确。
+          instructions: |
+            你是一位高考物理阅卷老师。请根据标准答案对学生作答进行评分。
+
             评分规则：
-            1. 选择题（单选）：答案与标准答案完全一致则得分，否则得 0 分。
-            2. 选择题（多选）：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则得 0 分。
-            3. 填空题和解答题：学生的答案在语义和逻辑上与标准答案一致即可得分。
+            1. 选择题：答案与标准答案完全一致给满分，否则 0 分。
+            2. 多选题：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则 0 分。
+            3. 实验题/解答题：按步骤给分。物理公式正确、代入数据正确、计算结果正确分别给对应分数。
+            4. 允许等价表达（如不同单位换算），但物理意义必须一致。
 
-            标准答案：{target}
-            学生答案：{answer}
-
-            请只回复"正确"或"错误"，不要回复其他内容。
+            请进行思维链推理后，在最后一行严格按以下格式输出分数：
+            SCORE: X.X
+            其中 X.X 为具体分数（如 SCORE: 5.0 或 SCORE: 12.0）。
+          grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: chemistry
     config: default
-    split: train
+    split: chemistry
     metadata:
       subject: 化学
     field_spec:
@@ -154,32 +152,31 @@ tasks:
     solvers:
       - name: prompt_template
         args:
-          template: >
-            请回答以下高考题目。请给出详细的分析和解答过程，并在最后一行严格按照以下格式给出答案：
-            因此，最终答案是：$\\boxed{答案}$
-
+          template: |
+            请回答以下高考化学题目，给出完整的分析和作答过程。
 
             题目：{prompt}
       - name: generate
     scorers:
       - name: model_graded_qa
         args:
-          model: openai/gpt-4o-mini
-          prompt_template: |
-            你是一位高考阅卷老师。请根据以下标准评判学生的答案是否正确。
+          instructions: |
+            你是一位高考化学阅卷老师。请根据标准答案对学生作答进行评分。
+
             评分规则：
-            1. 选择题（单选）：答案与标准答案完全一致则得分，否则得 0 分。
-            2. 选择题（多选）：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则得 0 分。
-            3. 填空题和解答题：学生的答案在语义和逻辑上与标准答案一致即可得分。
+            1. 选择题：答案与标准答案完全一致给满分，否则 0 分。
+            2. 多选题：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则 0 分。
+            3. 填空题/解答题：按要点给分。化学方程式配平正确、反应条件正确、计算结果正确分别给对应分数。
+            4. 化学式/方程式允许等价表达，但化学意义必须正确。
 
-            标准答案：{target}
-            学生答案：{answer}
-
-            请只回复"正确"或"错误"，不要回复其他内容。
+            请进行思维链推理后，在最后一行严格按以下格式输出分数：
+            SCORE: X.X
+            其中 X.X 为具体分数（如 SCORE: 5.0 或 SCORE: 12.0）。
+          grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: biology
     config: default
-    split: train
+    split: biology
     metadata:
       subject: 生物
     field_spec:
@@ -188,32 +185,30 @@ tasks:
     solvers:
       - name: prompt_template
         args:
-          template: >
-            请回答以下高考题目。请给出详细的分析和解答过程，并在最后一行严格按照以下格式给出答案：
-            因此，最终答案是：$\\boxed{答案}$
-
+          template: |
+            请回答以下高考生物题目，给出完整的分析和作答过程。
 
             题目：{prompt}
       - name: generate
     scorers:
       - name: model_graded_qa
         args:
-          model: openai/gpt-4o-mini
-          prompt_template: |
-            你是一位高考阅卷老师。请根据以下标准评判学生的答案是否正确。
+          instructions: |
+            你是一位高考生物阅卷老师。请根据标准答案对学生作答进行评分。
+
             评分规则：
-            1. 选择题（单选）：答案与标准答案完全一致则得分，否则得 0 分。
-            2. 选择题（多选）：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则得 0 分。
-            3. 填空题和解答题：学生的答案在语义和逻辑上与标准答案一致即可得分。
+            1. 选择题：答案与标准答案完全一致给满分，否则 0 分。
+            2. 多选题：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则 0 分。
+            3. 填空题/解答题：按要点给分，答对一个知识点给对应分数，专业术语使用正确方可得分。
 
-            标准答案：{target}
-            学生答案：{answer}
-
-            请只回复"正确"或"错误"，不要回复其他内容。
+            请进行思维链推理后，在最后一行严格按以下格式输出分数：
+            SCORE: X.X
+            其中 X.X 为具体分数（如 SCORE: 5.0 或 SCORE: 12.0）。
+          grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: geography
     config: default
-    split: train
+    split: geography
     metadata:
       subject: 地理
     field_spec:
@@ -222,32 +217,30 @@ tasks:
     solvers:
       - name: prompt_template
         args:
-          template: >
-            请回答以下高考题目。请给出详细的分析和解答过程，并在最后一行严格按照以下格式给出答案：
-            因此，最终答案是：$\\boxed{答案}$
-
+          template: |
+            请回答以下高考地理题目，给出完整的分析和作答过程。
 
             题目：{prompt}
       - name: generate
     scorers:
       - name: model_graded_qa
         args:
-          model: openai/gpt-4o-mini
-          prompt_template: |
-            你是一位高考阅卷老师。请根据以下标准评判学生的答案是否正确。
+          instructions: |
+            你是一位高考地理阅卷老师。请根据标准答案对学生作答进行评分。
+
             评分规则：
-            1. 选择题（单选）：答案与标准答案完全一致则得分，否则得 0 分。
-            2. 选择题（多选）：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则得 0 分。
-            3. 填空题和解答题：学生的答案在语义和逻辑上与标准答案一致即可得分。
+            1. 选择题：答案与标准答案完全一致给满分，否则 0 分。
+            2. 多选题：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则 0 分。
+            3. 综合题：按要点给分，地理概念正确、分析逻辑合理、结论正确分别给对应分数。
 
-            标准答案：{target}
-            学生答案：{answer}
-
-            请只回复"正确"或"错误"，不要回复其他内容。
+            请进行思维链推理后，在最后一行严格按以下格式输出分数：
+            SCORE: X.X
+            其中 X.X 为具体分数（如 SCORE: 5.0 或 SCORE: 12.0）。
+          grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: politics
     config: default
-    split: train
+    split: politics
     metadata:
       subject: 政治
     field_spec:
@@ -256,32 +249,30 @@ tasks:
     solvers:
       - name: prompt_template
         args:
-          template: >
-            请回答以下高考题目。请给出详细的分析和解答过程，并在最后一行严格按照以下格式给出答案：
-            因此，最终答案是：$\\boxed{答案}$
-
+          template: |
+            请回答以下高考政治题目，给出完整的分析和作答过程。
 
             题目：{prompt}
       - name: generate
     scorers:
       - name: model_graded_qa
         args:
-          model: openai/gpt-4o-mini
-          prompt_template: |
-            你是一位高考阅卷老师。请根据以下标准评判学生的答案是否正确。
+          instructions: |
+            你是一位高考政治阅卷老师。请根据标准答案对学生作答进行评分。
+
             评分规则：
-            1. 选择题（单选）：答案与标准答案完全一致则得分，否则得 0 分。
-            2. 选择题（多选）：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则得 0 分。
-            3. 填空题和解答题：学生的答案在语义和逻辑上与标准答案一致即可得分。
+            1. 选择题：答案与标准答案完全一致给满分，否则 0 分。
+            2. 多选题：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则 0 分。
+            3. 主观题/论述题：按知识点覆盖、理论运用、分析深度综合评分，给出 0~满分的分数。
 
-            标准答案：{target}
-            学生答案：{answer}
-
-            请只回复"正确"或"错误"，不要回复其他内容。
+            请进行思维链推理后，在最后一行严格按以下格式输出分数：
+            SCORE: X.X
+            其中 X.X 为具体分数（如 SCORE: 5.0 或 SCORE: 12.0）。
+          grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: history
     config: default
-    split: train
+    split: history
     metadata:
       subject: 历史
     field_spec:
@@ -290,25 +281,23 @@ tasks:
     solvers:
       - name: prompt_template
         args:
-          template: >
-            请回答以下高考题目。请给出详细的分析和解答过程，并在最后一行严格按照以下格式给出答案：
-            因此，最终答案是：$\\boxed{答案}$
-
+          template: |
+            请回答以下高考历史题目，给出完整的分析和作答过程。
 
             题目：{prompt}
       - name: generate
     scorers:
       - name: model_graded_qa
         args:
-          model: openai/gpt-4o-mini
-          prompt_template: |
-            你是一位高考阅卷老师。请根据以下标准评判学生的答案是否正确。
+          instructions: |
+            你是一位高考历史阅卷老师。请根据标准答案对学生作答进行评分。
+
             评分规则：
-            1. 选择题（单选）：答案与标准答案完全一致则得分，否则得 0 分。
-            2. 选择题（多选）：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则得 0 分。
-            3. 填空题和解答题：学生的答案在语义和逻辑上与标准答案一致即可得分。
+            1. 选择题：答案与标准答案完全一致给满分，否则 0 分。
+            2. 多选题：答案包含部分正确选项且无错误选项时，按正确选项数量比例给分；包含任何错误选项则 0 分。
+            3. 材料题/论述题：按史实准确性、分析深度、论述完整性综合评分，给出 0~满分的分数。
 
-            标准答案：{target}
-            学生答案：{answer}
-
-            请只回复"正确"或"错误"，不要回复其他内容。
+            请进行思维链推理后，在最后一行严格按以下格式输出分数：
+            SCORE: X.X
+            其中 X.X 为具体分数（如 SCORE: 5.0 或 SCORE: 12.0）。
+          grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
