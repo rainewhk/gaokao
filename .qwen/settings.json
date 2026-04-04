@@ -4,7 +4,9 @@
       "Bash(git *)",
       "Bash(dir *)",
       "Bash(findstr *)",
-      "Bash(mkdir *)"
+      "Bash(mkdir *)",
+      "Bash(pip show *)",
+      "Bash(uv *)"
     ]
   },
   "$version": 3

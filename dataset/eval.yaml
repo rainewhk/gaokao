@@ -8,7 +8,7 @@ evaluation_framework: inspect-ai
 
 tasks:
   - id: chinese
-    config: default
+    config: test
     split: chinese
     metadata:
       subject: 语文
@@ -43,7 +43,7 @@ tasks:
           grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: math
-    config: default
+    config: test
     split: math
     metadata:
       subject: 数学
@@ -76,7 +76,7 @@ tasks:
           grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: english
-    config: default
+    config: test
     split: english
     metadata:
       subject: 英语
@@ -109,7 +109,7 @@ tasks:
           grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: physics
-    config: default
+    config: test
     split: physics
     metadata:
       subject: 物理
@@ -142,7 +142,7 @@ tasks:
           grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: chemistry
-    config: default
+    config: test
     split: chemistry
     metadata:
       subject: 化学
@@ -175,7 +175,7 @@ tasks:
           grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: biology
-    config: default
+    config: test
     split: biology
     metadata:
       subject: 生物
@@ -207,7 +207,7 @@ tasks:
           grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: geography
-    config: default
+    config: test
     split: geography
     metadata:
       subject: 地理
@@ -239,7 +239,7 @@ tasks:
           grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: politics
-    config: default
+    config: test
     split: politics
     metadata:
       subject: 政治
@@ -271,7 +271,7 @@ tasks:
           grade_pattern: "(?i)SCORE:\\s*([\\d.]+)"
 
   - id: history
-    config: default
+    config: test
     split: history
     metadata:
       subject: 历史
