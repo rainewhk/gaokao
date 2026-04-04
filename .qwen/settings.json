@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git *)",
+      "Bash(dir *)",
+      "Bash(findstr *)",
+      "Bash(mkdir *)"
+    ]
+  },
+  "$version": 3
+}
